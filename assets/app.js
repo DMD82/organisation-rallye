@@ -24,6 +24,13 @@ function clearSession() {
   sessionStorage.removeItem('rc_user');
 }
 
+// Ferme aussi la session côté serveur : le jeton ne peut plus resservir.
+async function deconnecter() {
+  try { await apiPost('auth.logout', {}); } catch (e) { /* hors ligne : la session expire seule */ }
+  clearSession();
+  window.location.href = 'index.html';
+}
+
 function requireAuth() {
   if (!getToken()) {
     window.location.href = 'index.html';
@@ -129,8 +136,8 @@ function renderTopbar(activePage) {
   el.innerHTML = `
     <div class="topbar-row">
       <h1>Rallye Citoyen - Organisation</h1>
-      <div class="user">${user ? user.nom + ' · ' + user.role : ''}
-        <button class="topbar-logout" onclick="clearSession();location.href='index.html'">Déconnexion</button>
+      <div class="user">${user ? esc(user.nom) + ' · ' + esc(user.role) : ''}
+        <button class="topbar-logout" onclick="deconnecter()">Déconnexion</button>
       </div>
     </div>
     <nav class="topbar-nav">${navLinks}</nav>`;
@@ -234,7 +241,7 @@ function loadXLSXLib_() {
   return new Promise((resolve, reject) => {
     if (_xlsxLoaded || window.XLSX) { _xlsxLoaded = true; resolve(); return; }
     const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    s.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
     s.onload = () => { _xlsxLoaded = true; resolve(); };
     s.onerror = () => reject(new Error('Impossible de charger la bibliothèque de lecture Excel.'));
     document.head.appendChild(s);
@@ -251,7 +258,7 @@ async function showImportModal(config) {
   overlay.innerHTML = `
     <div class="modal-box" style="max-width:720px">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3 style="margin:0">Importer - ${config.title}</h3>
+        <h3 style="margin:0">Importer - ${esc(config.title)}</h3>
         <button class="secondary" onclick="closeImportModal()">Fermer</button>
       </div>
       <p class="hint">Fichier Excel (.xlsx) ou CSV, avec une ligne d'en-tête. Vous ferez correspondre les colonnes à l'étape suivante.</p>
@@ -298,7 +305,7 @@ function renderImportMapping_(config, headers, dataRows) {
   const selects = config.fields.map(f => {
     const guessed = guessColumn(f);
     const options = ['<option value="">- ignorer -</option>']
-      .concat(headers.map((h, i) => `<option value="${i}"${i === guessed ? ' selected' : ''}>${h}</option>`));
+      .concat(headers.map((h, i) => `<option value="${i}"${i === guessed ? ' selected' : ''}>${esc(h)}</option>`));
     return `<div>
       <label style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:3px">${f.label}${f.required ? ' *' : ''}</label>
       <select data-field="${f.key}">${options.join('')}</select>
@@ -361,7 +368,7 @@ async function showActionsModal(reunionId, reunionTitre) {
   overlay.innerHTML = `
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <h3 style="margin:0">Actions - ${reunionTitre}</h3>
+        <h3 style="margin:0">Actions - ${esc(reunionTitre)}</h3>
         <button class="secondary" onclick="closeActionsModal()">Fermer</button>
       </div>
       <div id="actions-modal-list" style="margin:16px 0"><div class="hint">Chargement…</div></div>
@@ -384,13 +391,14 @@ async function showActionsModal(reunionId, reunionTitre) {
     listEl.innerHTML = res.data.map(a => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
         <div>
-          <span class="badge ${a.statut === 'termine' ? 'confirme' : (a.statut === 'en_cours' ? 'invite' : 'a_inviter')}">${a.statut}</span>
-          ${a.intitule} ${a.responsable ? ' - ' + a.responsable : ''} ${a.echeance ? ' (' + a.echeance + ')' : ''}
+          <span class="badge ${a.statut === 'termine' ? 'confirme' : (a.statut === 'en_cours' ? 'invite' : 'a_inviter')}">${esc(a.statut)}</span>
+          ${esc(a.intitule)} ${a.responsable ? ' - ' + esc(a.responsable) : ''} ${a.echeance ? ' (' + esc(a.echeance) + ')' : ''}
         </div>
         <div style="display:flex;gap:6px">
-          ${a.statut !== 'termine' ? `<button class="secondary" onclick="marquerActionTerminee_('${a.id}', '${reunionId}', '${(reunionTitre || '').replace(/'/g, "\\'")}')">Terminer</button>` : ''}
+          ${a.statut !== 'termine' ? `<button class="secondary" data-terminer="${esc(a.id)}">Terminer</button>` : ''}
         </div>
       </div>`).join('');
+    listEl.querySelectorAll('[data-terminer]').forEach(b => b.addEventListener('click', () => marquerActionTerminee_(b.dataset.terminer, reunionId, reunionTitre)));
   }
 
   document.getElementById('actions-modal-form').addEventListener('submit', async e => {
