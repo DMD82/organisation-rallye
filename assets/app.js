@@ -123,7 +123,8 @@ const NAV_PAGES = [
   { href: 'retex.html', label: 'RETEX et Bilan' },
   { href: 'benevoles.html', label: 'Équipe et bénévoles' },
   { href: 'remerciements.html', label: 'Remerciements' },
-  { href: 'bibliotheque.html', label: 'Bibliothèque' }
+  { href: 'bibliotheque.html', label: 'Bibliothèque' },
+  { href: 'changer-annee.html', label: "Changer d'année" }
 ];
 
 function renderTopbar(activePage) {
