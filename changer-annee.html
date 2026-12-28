@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rallye Citoyen - Changer d'année</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .an-etat { display: flex; flex-wrap: wrap; gap: 8px 40px; }
+    .an-etat b { display: block; font-size: 1.7rem; line-height: 1.2; color: var(--navy); }
+    .an-etape h3 { margin-top: 0; }
+    .an-expl { display: grid; grid-template-columns: 190px 1fr; gap: 8px 18px; margin: 14px 0 18px; line-height: 1.5; }
+    .an-expl dt { font-weight: 600; color: var(--navy); }
+    .an-expl dd { margin: 0; }
+    .an-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .an-act button, .an-act a.btn { min-height: 44px; }
+    .an-act input { min-height: 44px; width: 110px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 1.05rem; }
+    .an-msg { margin: 14px 0 0; padding: 10px 14px; border-left: 4px solid var(--gold); background: var(--bg); line-height: 1.5; }
+    .an-msg:empty { display: none; }
+    .an-msg.ok { border-color: var(--ok); }
+    .an-msg.non { border-color: var(--danger); }
+    .an-src { display: grid; grid-template-columns: 230px 1fr auto; gap: 8px 12px; align-items: center; margin: 8px 0; }
+    .an-src input { min-height: 40px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; width: 100%; }
+    progress { width: 100%; height: 10px; margin-top: 14px; accent-color: var(--gold); }
+    .an-act a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+    .an-act [hidden] { display: none; }
+    .an-large { overflow-x: auto; }
+    .an-large td { vertical-align: top; line-height: 1.45; }
+    .an-liste li { margin: 8px 0; line-height: 1.5; }
+    button.danger { background: var(--danger); }
+    summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+    @media (max-width: 700px) { .an-expl, .an-src { grid-template-columns: 1fr; gap: 3px; } .an-expl dd { margin-bottom: 10px; } .an-src { margin-bottom: 16px; }
+      #timp thead { display: none; } #timp tr, #timp td { display: block; } #timp td { border: 0; padding: 2px 0; } #timp tr { border-bottom: 1px solid var(--border); padding: 10px 0; } #timp td:first-child { font-weight: 700; } #timp td:last-child::before { content: 'À faire : '; font-weight: 600; } }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+  <main>
+    <div class="card">
+      <h2 style="margin-top:0">Changer d'année</h2>
+      <p>Deux étapes, dans cet ordre : <strong>archiver</strong> l'édition terminée, puis <strong>préparer</strong> la notation pour la suivante. La première ne modifie rien. La seconde vide des données : elle reste bloquée tant que l'archive n'est pas complète.</p>
+      <div class="an-etat" id="etat"><span class="hint">Chargement...</span></div>
+    </div>
+
+    <div class="card an-etape">
+      <h3 id="t1">1. Archiver</h3>
+      <dl class="an-expl">
+        <dt>Ce que fait le bouton</dt><dd id="e1fait"></dd>
+        <dt>Ce qu'il ne touche pas</dt><dd>Rien n'est supprimé ni modifié : ni les classeurs d'origine, ni les formulaires, ni les sites.</dd>
+        <dt>Contrôle</dt><dd>Chaque onglet copié est relu et comparé case par case à l'original. Un écart est affiché, et la seconde étape reste bloquée.</dd>
+        <dt>Durée</dt><dd>Quelques minutes. Gardez la page ouverte. En cas de coupure, appuyez de nouveau : seul ce qui manque est refait.</dd>
+        <dt>Qui voit l'archive</dt><dd>Le compte Google du Rallye seulement, tant que vous ne partagez pas le dossier. Il contient des noms et des adresses mail.</dd>
+      </dl>
+      <div class="an-act">
+        <button id="b1" disabled>Archiver</button>
+        <button id="b1tout" class="secondary" hidden>Refaire toute l'archive</button>
+        <a id="dossier" class="btn" target="_blank" rel="noopener" hidden>Ouvrir le dossier dans le Drive</a>
+      </div>
+      <progress id="barre" hidden></progress>
+      <p class="an-msg" id="m1" role="status"></p>
+      <div class="an-large" id="detail"></div>
+      <details id="src"><summary>Classeurs propres à l'année</summary>
+        <p class="hint">Ces classeurs changent chaque année. Collez leur lien pour qu'ils soient archivés. Vide : ils ne le seront pas.</p>
+        <div id="sources"></div>
+      </details>
+    </div>
+
+    <div class="card an-etape">
+      <h3 id="t2">2. Préparer l'année suivante</h3>
+      <dl class="an-expl">
+        <dt>Ce que fait le bouton</dt><dd id="e2fait"></dd>
+        <dt>Ce qu'il garde</dt><dd>Les titres des colonnes, les réglages du calcul (onglet Boutons exécution), les scripts, les codes, les liens des sites. Et l'archive.</dd>
+        <dt>Ce qu'il ne touche pas</dt><dd>Organisation (partenaires, budget, créations), le Défi, la Veille, les formulaires et leurs réponses.</dd>
+        <dt>Peut-on revenir en arrière ?</dt><dd>Pas avec un bouton. Les données restent dans l'archive, et Google garde l'historique du classeur Notation (Fichier, Historique des versions).</dd>
+        <dt>Quand le faire</dt><dd>Quand plus personne n'a besoin de voir les résultats de l'ancienne année sur le site, et avant de saisir les nouvelles équipes.</dd>
+      </dl>
+      <div class="an-act" id="zone2">
+        <label for="conf" id="lconf"></label><input id="conf" inputmode="numeric" autocomplete="off" maxlength="4">
+        <button id="b2" class="danger" disabled>Préparer</button>
+      </div>
+      <p class="an-msg" id="m2" role="status"></p>
+    </div>
+
+    <div class="card an-etape">
+      <h3>3. Mettre à jour l'affichage des sites</h3>
+      <dl class="an-expl">
+        <dt>Ce que fait le bouton</dt><dd>Il envoie l'année, la date et le logo de l'édition active (page Générale) vers les pages du Rallye et du PC. À utiliser si vous changez la date ou le logo après l'étape 2.</dd>
+        <dt>Ce qu'il ne touche pas</dt><dd>Aucune équipe, aucune note, aucun classement.</dd>
+      </dl>
+      <div class="an-act"><button id="b3" class="secondary" disabled>Mettre à jour l'affichage</button></div>
+      <p class="an-msg" id="m3" role="status"></p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Ce que l'étape 2 change, site par site</h3>
+      <div class="an-large"><table id="timp">
+        <thead><tr><th>Où</th><th>Ce que vous verrez</th><th>Ce qu'il faudra faire</th></tr></thead>
+        <tbody id="impacts"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Ensuite, dans l'ordre</h3>
+      <ol class="an-liste" id="suite"></ol>
+    </div>
+  </main>
+
+  <script src="assets/app.js"></script>
+  <script>
+    requireAuth();
+    renderTopbar('changer-annee.html');
+    const $ = id => document.getElementById(id);
+    let E = null, occupe = false;
+    const nb = n => Number(n || 0).toLocaleString('fr-FR');
+    const quand = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+    const lienSur = u => /^https:\/\/(docs|drive)\.google\.com\//.test(u || '') ? u : '';
+    function dire(id, texte, etat) { const m = $(id); m.textContent = texte || ''; m.className = 'an-msg' + (etat ? ' ' + etat : ''); }
+    function cellule(tag, texte) { const e = document.createElement(tag); e.textContent = texte; return e; }
+
+    async function charger() {
+      let r;
+      try { r = await apiGet('annee.etat'); } catch (e) { r = { success: false, error: { message: 'Le serveur ne répond pas. Rechargez la page.' } }; }
+      if (!r.success) { $('etat').textContent = r.error.message; return; }
+      E = r.data; dessiner();
+    }
+
+    function dessiner() {
+      const n = E.notation, a = E.active, arch = E.archives.find(x => x.annee === n.annee), complet = !E.restantes.length, suivante = a && Number(a.annee) > Number(n.annee) ? a.annee : '';
+      $('etat').replaceChildren(...[['La notation contient', n.annee], ['Édition active dans Organisation', a ? a.annee : 'aucune'], ['Équipes', nb(n.equipes)], ['Ateliers', nb(n.ateliers)], ['Notes', nb(n.notes)], ['Archive ' + n.annee, complet ? 'complète' : arch ? 'incomplète' : 'à faire']]
+        .map(x => { const d = cellule('div', x[0]); d.append(cellule('b', x[1])); return d; }));
+
+      $('t1').textContent = '1. Archiver ' + n.annee;
+      $('e1fait').textContent = 'Il crée le dossier « Rallye Citoyen - Archives / ' + n.annee + ' » dans le Drive et y copie : la notation (équipes, notes, fil rouge, bonus, classement), les réponses de tous les ateliers, la liste des formulaires, les inscriptions, les retours, et ce qui concerne ' + n.annee + ' dans Organisation. Ce sont des valeurs figées, sans bouton ni script.';
+      $('b1').textContent = complet ? 'Archive ' + n.annee + ' complète' : arch ? "Terminer l'archive " + n.annee : 'Archiver ' + n.annee;
+      $('b1').disabled = occupe || complet || !n.notes;
+      if (!n.notes && !occupe) dire('m1', 'Rien à archiver pour le moment : la notation ' + n.annee + ' ne contient aucune note. À faire après le Rallye.', '');
+      $('b1tout').hidden = !arch; $('b1tout').disabled = occupe;
+      const d = arch && lienSur(arch.dossier); $('dossier').hidden = !d; if (d) $('dossier').href = d;
+
+      const det = $('detail'); det.replaceChildren();
+      if (arch) {
+        const t = document.createElement('table'), h = document.createElement('tr'), th = document.createElement('thead'), tb = document.createElement('tbody');
+        ['Contenu', 'Onglets', 'Lignes', 'Contrôle', ''].forEach(x => h.append(cellule('th', x))); th.append(h); t.append(th, tb);
+        arch.groupes.forEach(g => {
+          const l = document.createElement('tr'), c = document.createElement('td'), o = document.createElement('td');
+          c.textContent = g.ecarts.length ? 'À revoir : ' + g.ecarts.join(' ; ') : "Identique à l'original";
+          c.style.color = g.ecarts.length ? 'var(--danger)' : 'var(--ok)';
+          if (lienSur(g.lien)) { const x = cellule('a', 'Ouvrir'); x.href = g.lien; x.target = '_blank'; x.rel = 'noopener'; o.append(x); }
+          l.append(cellule('td', g.libelle), cellule('td', nb(g.onglets)), cellule('td', nb(g.lignes)), c, o); tb.append(l);
+        });
+        det.append(cellule('p', 'Dernière copie : ' + quand(arch.date)), t);
+      }
+
+      $('sources').replaceChildren(...E.sources.map(s => {
+        const l = document.createElement('div'), i = document.createElement('input'), b = cellule('button', 'Enregistrer');
+        l.className = 'an-src'; b.className = 'secondary'; i.value = s.lien; i.placeholder = 'https://docs.google.com/spreadsheets/...'; i.setAttribute('aria-label', s.libelle);
+        b.onclick = async () => { b.disabled = true; const r = await apiPost('annee.source', { annee: n.annee, cle: s.cle, lien: i.value }); dire('m1', r.success ? 'Lien enregistré : ' + s.libelle + '.' : r.error.message, r.success ? 'ok' : 'non'); await charger(); };
+        l.append(cellule('span', s.libelle + ' ' + n.annee), i, b); return l;
+      }));
+
+      const an = suivante || String(Number(n.annee) + 1);
+      $('t2').textContent = '2. Préparer ' + an;
+      $('e2fait').textContent = 'Il vide les données ' + n.annee + ' du classeur Notation : ' + nb(n.equipes) + ' équipes, ' + nb(n.ateliers) + ' ateliers, ' + nb(n.notes) + ' notes, ' + nb(n.bonus) + ' bonus et malus, le fil rouge, son corrigé et le classement. Il vide aussi la liste des formulaires ' + n.annee + '. Puis il affiche ' + an + ' sur le site du Rallye et sur les pages du PC.';
+      $('lconf').textContent = 'Tapez ' + an + ' pour confirmer';
+      $('b2').textContent = 'Préparer ' + an;
+      const blocage = !suivante ? 'Rien à préparer : la notation est déjà sur ' + n.annee + ". Pour l'année suivante, créez d'abord l'édition " + an + ' dans Générale, puis activez-la.'
+        : !complet ? "Bloqué tant que l'archive " + n.annee + " n'est pas complète."
+        : !E.retexFait ? 'Avant de continuer : le bilan RETEX ' + n.annee + " n'a pas encore importé les résultats. Son bouton lit la notation : après cette étape, il ne trouvera plus rien. Ouvrez RETEX et Bilan, choisissez " + n.annee + ', puis importez les résultats.' : '';
+      if (!$('m2').classList.contains('ok')) dire('m2', blocage, blocage ? 'non' : '');
+      $('conf').disabled = occupe || !suivante || !complet;
+      $('b2').disabled = $('conf').disabled || $('conf').value.trim() !== an;
+      $('conf').oninput = () => { $('b2').disabled = $('conf').disabled || $('conf').value.trim() !== an; };
+      $('b3').disabled = occupe || !a || a.annee !== n.annee;
+      if (a && a.annee !== n.annee) dire('m3', "Disponible après l'étape 2.", '');
+
+      $('impacts').replaceChildren(...[
+        ['Site public du Rallye', 'Les passages ' + n.annee + ' disparaissent. La page affiche ' + an + ' et sa date.', 'Rien.'],
+        ['PC, accueil', "Plus aucune équipe ni aucun partenaire, jusqu'à leur saisie.", "Saisir les équipes et les ateliers dans le classeur Notation. L'envoi automatique depuis Organisation n'existe pas encore."],
+        ['PC, résultats et classement', 'Vides.', "Rien avant le jour J. Les calculs restent arrêtés tant que vous n'avez pas choisi « Ouvrir l'édition » dans le menu Édition du classeur Notation."],
+        ['PC, fil rouge', "Plus de réponses ni de corrigé. Les questions affichées restent celles de 2026 : elles sont écrites dans la page.", 'Faire remplacer les questions, puis saisir le corrigé dans un onglet « Corrigé Fil Rouge » du classeur Notation.'],
+        ['Formulaires des ateliers', 'Les formulaires ' + n.annee + ' restent ouverts, mais leurs réponses ne comptent plus.', 'Les fermer, puis créer ceux de ' + an + ' avec le menu Formulaires. Les barèmes particuliers des ateliers 34, 35, 52 et 53 sont dans les scripts : les revoir avant, car les numéros changent.'],
+        ['Organisation', 'Rien ne change. Partenaires, créations et invitations sont déjà rangés par année.', "Le budget, les mécènes et les factures n'ont pas d'année : rien ne sépare encore " + n.annee + ' et ' + an + '.'],
+        ['RETEX et Bilan', "L'import des résultats " + n.annee + ' ne sera plus possible.', "L'importer avant l'étape 2."],
+        ['Médias', 'Les articles déjà ajoutés restent affichés.', 'Trier le document de veille si besoin.'],
+        ['Défi', "Rien ne change : il suit l'année scolaire.", 'Rien.']
+      ].map(l => { const tr = document.createElement('tr'); l.forEach(c => tr.append(cellule('td', c))); return tr; }));
+      $('suite').replaceChildren(...[
+        'Saisir les ateliers de ' + an + ' (numéro et nom) dans le classeur Notation, à partir de la page Partenaires et Ateliers.',
+        'Après la clôture des inscriptions, saisir les équipes : numéro, nom, établissement, Classe de Défense, effectif, niveau.',
+        'Dans le PC, page Admin : « Mettre à jour le Fil Rouge », puis « Répartir les premiers ateliers ».',
+        'Créer les formulaires de notation avec le menu Formulaires, et en essayer deux.',
+        'Saisir le corrigé du fil rouge.',
+        'Juste avant les essais, choisir « Ouvrir l\'édition » dans le menu Édition du classeur Notation, pour que les calculs reprennent.',
+        'Après le Rallye, choisir « Figer les résultats » dans le même menu, puis revenir ici pour archiver.'
+      ].map(x => cellule('li', x)));
+    }
+
+    async function archiver(tout) {
+      if (occupe) return; occupe = true;
+      const etapes = tout ? E.etapes : E.restantes, annee = E.notation.annee, ecarts = []; let i = 0, panne = '';
+      dessiner(); $('barre').hidden = false; $('barre').max = etapes.length;
+      for (; i < etapes.length; i++) {
+        $('barre').value = i; dire('m1', 'Copie en cours, étape ' + (i + 1) + ' sur ' + etapes.length + ' : ' + etapes[i].libelle + '. Gardez la page ouverte.');
+        let r = null;
+        for (let essai = 0; essai < 2 && !(r && r.success); essai++) {
+          try { r = await apiPost('annee.archiver', { annee, cle: etapes[i].cle, debut: etapes[i].debut }); } catch (e) { r = { success: false, error: { message: 'connexion coupée.' } }; }
+        }
+        if (!r.success) { panne = etapes[i].libelle + ' : ' + r.error.message; break; }
+        ecarts.push(...r.data.ecarts);
+      }
+      occupe = false; $('barre').hidden = true;
+      dire('m1', panne ? 'Arrêt à ' + panne + " Appuyez de nouveau pour reprendre, ce qui est fait est gardé." : ecarts.length ? 'Terminé, avec ' + ecarts.length + ' point(s) à revoir dans le tableau.' : 'Archive ' + annee + " complète : toutes les copies sont identiques aux originaux.", panne || ecarts.length ? 'non' : 'ok');
+      await charger();
+    }
+    $('b1').onclick = () => archiver(false);
+    $('b1tout').onclick = () => { if (confirm("Refaire toute l'archive ? Les copies actuelles seront remplacées par l'état actuel des classeurs. Les originaux ne changent pas.")) archiver(true); };
+    $('b2').onclick = async () => {
+      const an = E.active.annee;
+      if (!E.retexFait && !confirm("Le bilan RETEX n'a pas importé les résultats " + E.notation.annee + '. Continuer quand même ?')) return;
+      if (!confirm('Dernière vérification : les données ' + E.notation.annee + ' du classeur Notation vont être vidées. Elles restent dans l\'archive. Continuer ?')) return;
+      occupe = true; dire('m2', 'Préparation en cours. Ne fermez pas la page.'); dessiner(); dire('m2', 'Préparation en cours. Ne fermez pas la page.');
+      let r; try { r = await apiPost('annee.ouvrir', { confirmation: $('conf').value.trim() }); } catch (e) { r = { success: false, error: { message: "Connexion coupée. Rechargez la page pour voir si l'opération a eu lieu." } }; }
+      occupe = false; $('conf').value = '';
+      dire('m2', r.success ? an + ' est prête. Vidé : ' + r.data.vides.join(', ') + '. Suivez maintenant la liste en bas de la page.' : r.error.message, r.success ? 'ok' : 'non');
+      const garde = [$('m2').textContent, $('m2').className]; await charger(); $('m2').textContent = garde[0]; $('m2').className = garde[1];
+    };
+    $('b3').onclick = async () => { const r = await apiPost('annee.publier', {}); dire('m3', r.success ? 'Affichage mis à jour. Les pages déjà ouvertes changeront au prochain chargement.' : r.error.message, r.success ? 'ok' : 'non'); };
+    charger();
+  </script>
+</body>
+</html>
