@@ -16,6 +16,19 @@
     .filtres input, .filtres select { padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; }
     .jauge { display: inline-block; width: 56px; height: 6px; background: var(--border); border-radius: 3px; vertical-align: middle; overflow: hidden; }
     .jauge > span { display: block; height: 100%; background: var(--gold); }
+    .suivi-resume { margin: 0 0 12px; }
+    .suivi-onglets, .suivi-bts, .suivi-barre { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .suivi-onglets { margin: 12px 0; }
+    .suivi-l { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0 11px 8px; border-bottom: 1px solid var(--border); border-left: 3px solid transparent; font-size: 0.9rem; }
+    .suivi-l.urgent { border-left-color: var(--gold); }
+    .suivi-nom { background: none; color: var(--navy); padding: 0; font-weight: 700; font-size: 0.95rem; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+    .suivi-l details > summary { font-weight: 400; font-size: 0.8rem; margin: 0; }
+    .suivi-alerte { color: var(--danger); font-size: 0.85rem; }
+    .suivi-barre { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin: 8px 0; position: sticky; top: 8px; z-index: 5; }
+    .suivi-barre[hidden] { display: none; }
+    .suivi-tout { display: flex; gap: 12px; align-items: center; font-size: 0.85rem; padding: 4px 0 4px 11px; }
+    #suivi button { min-height: 36px; }
+    @media (max-width: 640px) { .suivi-l { grid-template-columns: 22px minmax(0, 1fr); } .suivi-l > .suivi-bts { grid-column: 2; } #suivi button { min-height: 44px; } }
     td select.statut-inline { padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.8rem; }
   </style>
 </head>
@@ -24,6 +37,8 @@
 
   <main>
     <div class="card" id="edition-banner"><div class="hint">Chargement de l'édition active…</div></div>
+
+    <div class="card" id="suivi" hidden></div>
 
     <div class="card">
       <h3>Ajouter un partenaire</h3>
@@ -75,12 +90,14 @@
   </main>
 
   <script src="assets/app.js"></script>
+  <script src="assets/suivi.js?v=1"></script>
   <script>
     requireAuth();
     renderTopbar('partenaires.html');
 
     let partenariatsData = [];
     let editionActiveId = null;
+    let editionActive = null;
     let editionAfficheeId = null;   // édition consultée ; seule l'édition active est modifiable en bloc
 
     const STATUTS = [
@@ -143,6 +160,7 @@
         document.getElementById('btn-reprise').disabled = true;
         return;
       }
+      editionActive = editionRes.data;
       editionActiveId = editionRes.data.id;
       editionAfficheeId = editionActiveId;
       await remplirChoixEdition();
@@ -222,7 +240,7 @@
       select.disabled = true;
       const res = await apiPost('partenaires.update', { id: p.id, statut: valeur });
       select.disabled = false;
-      if (res.success) p.statut = valeur;
+      if (res.success) { p.statut = valeur; afficherSuivi(); }
       else { alert('Erreur : ' + res.error.message); select.value = p.statut; }
     }
 
@@ -267,6 +285,13 @@
       const res = await apiGet('partenaires.list', { edition_id: editionAfficheeId });
       partenariatsData = (res.success && res.data) ? res.data : [];
       afficher();
+      afficherSuivi();
+    }
+
+    // Suivi et relances : seulement pour l'édition active.
+    function afficherSuivi() {
+      if (editionAfficheeId !== editionActiveId) { Suivi.masquer(); return; }
+      Suivi.afficher({ liste: partenariatsData, edition: editionActive, ouvrirFiche: ouvrirFiche, apres: () => { afficher(); afficherSuivi(); } });
     }
 
     // ---------- Fiche (compléter ou modifier) ----------
