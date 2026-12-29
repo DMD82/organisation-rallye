@@ -55,10 +55,11 @@
             <button class="secondary" onclick="exportCSV('etablissements', etablissementsData)">Exporter CSV</button>
           </div>
         </div>
-        <table>
+        <div style="overflow-x:auto"><table>
           <thead><tr><th>Établissement</th><th>Référent</th><th>Niveau</th><th>Équipes prévues</th><th>Statut</th><th></th></tr></thead>
           <tbody id="etablissements-body"><tr><td colspan="6" class="hint">Chargement…</td></tr></tbody>
-        </table>
+        </table></div>
+        <button id="btn-prev-save" hidden style="margin-top:10px">Enregistrer les nombres d'équipes</button>
       </details>
     </div>
 
@@ -107,10 +108,15 @@
             <button class="secondary" onclick="exportCSV('equipes', equipesData)">Exporter CSV</button>
           </div>
         </div>
-        <table>
-          <thead><tr><th>N°</th><th>Nom</th><th>Établissement</th><th>Effectif</th><th>Classe défense</th><th>Statut</th></tr></thead>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
+          <input id="cherche-equipe" type="search" placeholder="Numéro, équipe ou établissement" aria-label="Chercher une équipe" style="flex:1;min-width:200px;padding:9px;border:1px solid var(--border);border-radius:6px">
+          <button id="btn-eq-save" disabled>Enregistrer les modifications</button>
+        </div>
+        <p class="hint">Modifiez directement dans le tableau, puis enregistrez. Les changements n'arrivent au PC qu'après un nouvel envoi vers la Notation.</p>
+        <div style="overflow-x:auto"><table>
+          <thead><tr><th>N°</th><th>Nom</th><th>Établissement</th><th>Effectif</th><th>Classe de Défense</th></tr></thead>
           <tbody id="equipes-body"><tr><td colspan="6" class="hint">Chargement…</td></tr></tbody>
-        </table>
+        </table></div>
       </details>
     </div>
   </main>
@@ -136,7 +142,7 @@
         return;
       }
       editionActiveId = editionRes.data.id;
-      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${editionRes.data.annee} - ${editionRes.data.theme || ''}</h2>`;
+      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${esc(editionRes.data.annee)} - ${esc(editionRes.data.theme || '')}</h2><p style="margin:8px 0 0">Pour reprendre les inscriptions, créer et numéroter les équipes, puis les envoyer au PC : <a href="envoi-notation.html">Envoyer vers la Notation</a>.</p>`;
       loadEtablissements();
       loadEquipes();
     }
@@ -153,32 +159,65 @@
       etablissementsData = res.data;
       tbody.innerHTML = res.data.map(p => `
         <tr>
-          <td>${p.entite_nom}</td>
-          <td>${p.referent_nom || ''}</td>
-          <td>${p.niveau || ''}</td>
-          <td>${p.nb_equipes_prevues || ''}</td>
-          <td><span class="badge ${p.statut}">${p.statut}</span></td>
-          <td><button class="secondary" onclick="showDocumentsModal('etablissement', '${p.id}', '${(p.entite_nom || '').replace(/'/g, "\\'")}')">Documents</button></td>
+          <td>${esc(p.entite_nom)}</td>
+          <td>${esc(p.referent_nom || '')}</td>
+          <td>${esc(p.niveau || '')}</td>
+          <td><input data-prev="${esc(p.id)}" type="number" min="0" max="40" value="${esc(p.nb_equipes_prevues || '')}" style="width:70px" aria-label="Équipes prévues"></td>
+          <td><span class="badge ${esc(p.statut)}">${esc(p.statut)}</span></td>
+          <td><button class="secondary" data-doc="${esc(p.id)}">Documents</button></td>
         </tr>`).join('');
       select.innerHTML = '<option value="">- non renseigné -</option>' +
-        res.data.map(p => `<option value="${p.id}">${p.entite_nom}</option>`).join('');
+        res.data.map(p => `<option value="${esc(p.id)}">${esc(p.entite_nom)}</option>`).join('');
     }
 
     async function loadEquipes() {
       const res = await apiGet('participants.equipes.list', { edition_id: editionActiveId });
       const tbody = document.getElementById('equipes-body');
       if (!res.success || !res.data.length) { tbody.innerHTML = '<tr><td colspan="6" class="hint">Aucune équipe pour l\'instant.</td></tr>'; return; }
-      equipesData = res.data;
-      tbody.innerHTML = res.data.map(e => `
-        <tr>
-          <td>${e.numero_equipe || ''}</td>
-          <td>${e.nom_equipe}</td>
-          <td>${e.etablissement_nom || ''}</td>
-          <td>${e.effectif || ''}</td>
-          <td>${e.classe_defense === true || e.classe_defense === 'TRUE' ? 'Oui' : 'Non'}</td>
-          <td><span class="badge ${e.statut_presence === 'absente' ? 'decline' : (e.statut_presence === 'presente' ? 'confirme' : 'a_inviter')}">${e.statut_presence}</span></td>
-        </tr>`).join('');
+      equipesData = res.data.sort((a, b) => (Number(a.numero_equipe) || 9999) - (Number(b.numero_equipe) || 9999));
+      dessinerEquipes();
     }
+
+    // Tableau modifiable : on change plusieurs lignes, puis on enregistre une fois.
+    const cdOui = v => v === true || /^true$/i.test(String(v));
+    function dessinerEquipes() {
+      const q = document.getElementById('cherche-equipe').value.trim().toLowerCase();
+      const vues = equipesData.filter(e => !q || [e.numero_equipe, e.nom_equipe, e.etablissement_nom].join(' ').toLowerCase().includes(q));
+      document.getElementById('equipes-body').innerHTML = vues.map(e => { const m = modifs[e.id] || {}, v = k => esc(m[k] !== undefined ? m[k] : (e[k] === undefined || e[k] === null ? '' : e[k])); return `
+        <tr data-eq="${esc(e.id)}">
+          <td><input data-c="numero_equipe" inputmode="numeric" value="${v('numero_equipe')}" style="width:60px" aria-label="Numéro"></td>
+          <td><input data-c="nom_equipe" value="${v('nom_equipe')}" style="width:100%;min-width:180px" aria-label="Nom de l'équipe"></td>
+          <td>${esc(e.etablissement_nom || '')}</td>
+          <td><input data-c="effectif" type="number" min="0" max="40" value="${v('effectif')}" style="width:64px" aria-label="Effectif"></td>
+          <td><input data-c="classe_defense" type="checkbox" ${cdOui(m.classe_defense !== undefined ? m.classe_defense : e.classe_defense) ? 'checked' : ''} aria-label="Classe de Défense"></td>
+        </tr>`; }).join('') || '<tr><td colspan="5" class="hint">Aucune équipe ne correspond.</td></tr>';
+    }
+    const modifs = {}, prevues = {};
+    function majBoutons() {
+      const n = Object.keys(modifs).length, k = Object.keys(prevues).length, b = document.getElementById('btn-eq-save'), c = document.getElementById('btn-prev-save');
+      b.disabled = !n; b.textContent = n ? 'Enregistrer ' + n + (n > 1 ? ' équipes modifiées' : ' équipe modifiée') : 'Enregistrer les modifications';
+      c.hidden = !k;
+    }
+    document.addEventListener('input', ev => {
+      const t = ev.target, l = t.closest('[data-eq]');
+      if (l && t.dataset.c) { (modifs[l.dataset.eq] = modifs[l.dataset.eq] || {})[t.dataset.c] = t.type === 'checkbox' ? t.checked : t.value.trim(); majBoutons(); }
+      if (t.dataset.prev) { prevues[t.dataset.prev] = t.value; majBoutons(); }
+      if (t.id === 'cherche-equipe') dessinerEquipes();
+    });
+    document.addEventListener('click', ev => {
+      const b = ev.target.closest('[data-doc]'); if (!b) return;
+      const p = etablissementsData.find(x => x.id === b.dataset.doc); if (p) showDocumentsModal('etablissement', p.id, p.entite_nom || '');
+    });
+    async function enregistrer(b, liste, action, faire) {
+      const ids = Object.keys(liste); b.disabled = true;
+      for (let i = 0; i < ids.length; i++) {
+        b.textContent = 'Enregistrement ' + (i + 1) + ' sur ' + ids.length;
+        let r; try { r = await apiPost(action, faire(ids[i])); } catch (e) { r = { success: false, error: { message: 'connexion coupée' } }; }
+        if (!r.success) { alert('Arrêt : ' + r.error.message + '. Ce qui reste est gardé à l\'écran, réessayez.'); break; }
+        delete liste[ids[i]];
+      }
+    }
+    window.addEventListener('beforeunload', ev => { if (Object.keys(modifs).length || Object.keys(prevues).length) ev.preventDefault(); });
 
     document.getElementById('form-etablissement').addEventListener('submit', async e => {
       e.preventDefault();
@@ -198,6 +237,8 @@
       else alert('Erreur : ' + res.error.message);
     });
 
+    document.getElementById('btn-eq-save').addEventListener('click', async e => { await enregistrer(e.target, modifs, 'participants.equipes.update', id => Object.assign({ id }, modifs[id])); await loadEquipes(); majBoutons(); });
+    document.getElementById('btn-prev-save').addEventListener('click', async e => { await enregistrer(e.target, prevues, 'participants.etablissements.update', id => ({ id, nb_equipes_prevues: prevues[id] })); e.target.textContent = "Enregistrer les nombres d'équipes"; e.target.disabled = false; await loadEtablissements(); majBoutons(); });
     init();
   </script>
 </body>

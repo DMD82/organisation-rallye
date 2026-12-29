@@ -174,9 +174,9 @@
 
       $('impacts').replaceChildren(...[
         ['Site public du Rallye', 'Les passages ' + n.annee + ' disparaissent. La page affiche ' + an + ' et sa date.', 'Rien.'],
-        ['PC, accueil', "Plus aucune équipe ni aucun partenaire, jusqu'à leur saisie.", "Saisir les équipes et les ateliers dans le classeur Notation. L'envoi automatique depuis Organisation n'existe pas encore."],
+        ['PC, accueil', "Plus aucune équipe ni aucun partenaire, jusqu'à leur saisie.", "Les envoyer depuis la page Envoi Notation."],
         ['PC, résultats et classement', 'Vides.', "Rien avant le jour J. Les calculs restent arrêtés tant que vous n'avez pas choisi « Ouvrir l'édition » dans le menu Édition du classeur Notation."],
-        ['PC, fil rouge', "Plus de réponses ni de corrigé. Les questions affichées restent celles de 2026 : elles sont écrites dans la page.", 'Faire remplacer les questions, puis saisir le corrigé dans un onglet « Corrigé Fil Rouge » du classeur Notation. Ne pas utiliser le menu « Corriger le fil rouge » du classeur : il garde les réponses de 2026.'],
+        ['PC, fil rouge', "Plus de réponses ni de corrigé. Les questions de 2026 restent affichées jusqu'à l'envoi des nouvelles.", 'Écrire les 30 questions dans Contenu pédagogique, puis les envoyer depuis Envoi Notation. Ne pas utiliser le menu « Corriger le fil rouge » du classeur : il garde les réponses de 2026.'],
         ['Formulaires des ateliers', 'Les formulaires ' + n.annee + ' restent ouverts, mais leurs réponses ne comptent plus.', 'Les fermer, puis créer ceux de ' + an + ' avec le menu Formulaires. Les barèmes particuliers (en 2026, ateliers 32, 34, 35, 52 et 53) sont écrits dans deux scripts : les revoir avant, car les numéros changent.'],
         ['Organisation', 'Rien ne change. Partenaires, créations et invitations sont déjà rangés par année.', "Le budget, les mécènes et les factures n'ont pas d'année : rien ne sépare encore " + n.annee + ' et ' + an + '.'],
         ['RETEX et Bilan', "L'import des résultats " + n.annee + ' ne sera plus possible.', "L'importer avant l'étape 2."],
@@ -184,11 +184,10 @@
         ['Défi', "Rien ne change : il suit l'année scolaire.", 'Rien.']
       ].map(l => { const tr = document.createElement('tr'); l.forEach(c => tr.append(cellule('td', c))); return tr; }));
       $('suite').replaceChildren(...[
-        'Saisir les ateliers de ' + an + ' (numéro et nom) dans le classeur Notation, à partir de la page Partenaires et Ateliers.',
-        'Après la clôture des inscriptions, saisir les équipes : numéro, nom, établissement, Classe de Défense, effectif, niveau.',
-        'Dans le PC, page Admin : « Mettre à jour le Fil Rouge », puis « Répartir les premiers ateliers ».',
+        'Ouvrir la page Envoi Notation : reprendre les inscriptions, créer et numéroter les équipes, numéroter les ateliers.',
+        'Sur la même page, envoyer les équipes, les ateliers et le fil rouge vers la Notation. À refaire à chaque changement.',
+        'Dans le PC, page Admin : « Répartir les premiers ateliers ».',
         'Créer les formulaires de notation avec le menu Formulaires, et en essayer deux.',
-        'Saisir le corrigé du fil rouge.',
         'Juste avant les essais, choisir « Ouvrir l\'édition » dans le menu Édition du classeur Notation, pour que les calculs reprennent.',
         'Après le Rallye, choisir « Figer les résultats » dans le même menu, puis revenir ici pour archiver.'
       ].map(x => cellule('li', x)));

@@ -5,22 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rallye Citoyen - RETEX et Bilan</title>
   <link rel="stylesheet" href="assets/style.css" />
+  <style>.card table { display: block; overflow-x: auto; }</style>
 </head>
 <body>
   <header class="topbar" id="topbar"></header>
 
   <main>
-    <div class="card" id="edition-banner"><div class="hint">Chargement de l'édition active…</div></div>
+    <div class="card">
+      <div id="edition-banner"><div class="hint">Chargement des éditions…</div></div>
+      <div id="choix-edition" hidden style="margin-top:8px"><label for="edition-select">Année du bilan</label>
+        <select id="edition-select" onchange="choisirEdition(this.value)"></select></div>
+    </div>
 
     <!-- Import résultats notation -->
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
         <div>
-          <h3 style="margin:0">Importer les résultats depuis la notation</h3>
+          <h3 style="margin:0">Importer les résultats et les retours</h3>
           <p class="hint" style="margin:6px 0 0">
-            Lit l'onglet "Somme des Notes" du Sheet de notation (nombre d'équipes, score moyen,
-            meilleure équipe) et les enregistre ci-dessous - lecture seule, ne modifie rien côté
-            notation. Nécessite <code>NOTATION_SHEET_ID</code> dans les Propriétés du script.
+            Remplit les chiffres du bilan avec le classeur de notation, puis ajoute les réponses des
+            partenaires au questionnaire de fin. Les chiffres déjà saisis sont remplacés. Vos points forts,
+            votre conclusion et vos difficultés ne changent pas. Rien n'est modifié dans la notation.
+            Possible tant que la notation contient l'année choisie : à faire avant de
+            <a href="changer-annee.html">changer d'année</a>.
           </p>
         </div>
         <button id="btn-import-resultats" onclick="importerResultats()">Importer</button>
@@ -48,6 +55,10 @@
       <div style="margin-top:12px">
         <label style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:3px">Conclusion</label>
         <textarea id="bilan-conclusion" rows="4" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:0.9rem"></textarea>
+      </div>
+      <div style="margin-top:12px">
+        <label for="bilan-notes" style="font-size:0.8rem;color:var(--muted);display:block;margin-bottom:3px">D'où viennent les chiffres (rempli par l'import)</label>
+        <textarea id="bilan-notes" rows="5" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:0.9rem"></textarea>
       </div>
       <button id="btn-save-bilan" onclick="sauverBilan()" style="margin-top:12px">Enregistrer le bilan</button>
     </div>
@@ -114,17 +125,35 @@
 
     let editionActiveId = null;
 
+    let editions = [];
+    const texte = v => esc(v === undefined || v === null ? '' : v);
+    const SUIVI = { a_traiter: 'À traiter', en_cours: 'En cours', resolu: 'Résolu' };
+    const SATISFACTION = { tres_satisfait: 'Très satisfait', satisfait: 'Satisfait', a_ameliorer: 'À améliorer', insatisfait: 'Insatisfait' };
+
     async function init() {
-      const editionRes = await apiGet('generale.editions.active');
+      const res = await apiGet('generale.editions.list');
       const banner = document.getElementById('edition-banner');
-      if (!editionRes.success || !editionRes.data) {
-        banner.innerHTML = `<div class="hint">Aucune édition active. Allez d'abord dans <a href="generale.html">Générale</a> pour en créer une et la marquer active.</div>`;
+      editions = (res.success && res.data || []).slice().sort((a, b) => Number(b.annee) - Number(a.annee));
+      if (!editions.length) {
+        banner.innerHTML = `<div class="hint">Aucune édition. Allez d'abord dans <a href="generale.html">Générale</a> pour en créer une.</div>`;
         document.getElementById('btn-import-resultats').disabled = true;
         document.getElementById('btn-save-bilan').disabled = true;
         return;
       }
-      editionActiveId = editionRes.data.id;
-      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${editionRes.data.annee} - ${editionRes.data.theme || ''}</h2>`;
+      document.getElementById('edition-select').innerHTML = editions.map(e => `<option value="${texte(e.id)}">${texte(e.annee)}</option>`).join('');
+      document.getElementById('choix-edition').hidden = false;
+      // Le bilan porte sur une édition passée : on ouvre la dernière dont la date est passée, sinon l'édition active.
+      const jour = new Date().toISOString().slice(0, 10), demandee = new URLSearchParams(location.search).get('annee');
+      const passee = editions.find(e => e.statut === 'archivee' || (e.date_evenement && String(e.date_evenement).slice(0, 10) <= jour));
+      choisirEdition((editions.find(e => String(e.annee) === demandee) || passee || editions[0]).id);
+    }
+
+    function choisirEdition(id) {
+      const e = editions.find(x => x.id === id);
+      editionActiveId = id;
+      document.getElementById('edition-select').value = id;
+      document.getElementById('edition-banner').innerHTML = `<div class="hint">${e.statut === 'active' ? 'Édition en préparation' : 'Édition terminée'}</div><h2 style="margin:4px 0">${texte(e.annee)}${e.theme ? ' - ' + texte(e.theme) : ''}</h2>`;
+      document.getElementById('import-resultat').textContent = '';
       loadBilan();
       loadDifficultes();
       loadRetours();
@@ -132,8 +161,8 @@
 
     async function loadBilan() {
       const res = await apiGet('retex.bilan', { edition_id: editionActiveId });
-      if (!res.success || !res.data) return;
-      const b = res.data;
+      if (!res.success) { alert('Erreur : ' + res.error.message); return; }
+      const b = res.data || {};
       const form = document.getElementById('form-bilan');
       ['nb_equipes_participantes', 'nb_etablissements', 'nb_partenaires_mobilises', 'nb_ateliers_proposes',
        'score_moyen', 'meilleure_equipe_nom', 'note_partenaires_moyenne', 'note_participants_moyenne'].forEach(k => {
@@ -141,6 +170,7 @@
       });
       document.getElementById('bilan-points-forts').value = b.points_forts || '';
       document.getElementById('bilan-conclusion').value = b.conclusion || '';
+      document.getElementById('bilan-notes').value = b.notes || '';
     }
 
     async function sauverBilan() {
@@ -149,6 +179,7 @@
       payload.edition_id = editionActiveId;
       payload.points_forts = document.getElementById('bilan-points-forts').value;
       payload.conclusion = document.getElementById('bilan-conclusion').value;
+      payload.notes = document.getElementById('bilan-notes').value;
       const res = await apiPost('retex.bilan.save', payload);
       if (res.success) alert('Bilan enregistré.');
       else alert('Erreur : ' + res.error.message);
@@ -162,8 +193,10 @@
       const res = await apiPost('retex.importResultats', { edition_id: editionActiveId });
       btn.disabled = false;
       if (res.success) {
-        resEl.textContent = res.data.nb_equipes_participantes + ' équipes, score moyen ' + res.data.score_moyen + ', meilleure équipe : ' + res.data.meilleure_equipe_nom;
+        resEl.textContent = res.data.nb_equipes_participantes + ' équipes, score moyen ' + res.data.score_moyen + ', meilleure équipe : ' + res.data.meilleure_equipe_nom + '. ' + res.data.retours_ajoutes + ' retours de partenaires ajoutés.'
+          + (res.data.retours_sans_partenaire.length ? ' À ajouter à la main, nom absent de l\'annuaire : ' + res.data.retours_sans_partenaire.join(', ') + '.' : '');
         loadBilan();
+        loadRetours();
       } else {
         resEl.textContent = 'Erreur : ' + res.error.message;
       }
@@ -175,9 +208,9 @@
       if (!res.success || !res.data.length) { tbody.innerHTML = '<tr><td colspan="5" class="hint">Aucune difficulté remontée pour l\'instant.</td></tr>'; return; }
       tbody.innerHTML = res.data.map(d => `
         <tr>
-          <td>${d.probleme}</td><td>${d.source || ''}</td><td>${d.categorie}</td>
-          <td><span class="badge ${d.statut_suivi === 'resolu' ? 'confirme' : (d.statut_suivi === 'en_cours' ? 'invite' : 'a_inviter')}">${d.statut_suivi}</span></td>
-          <td><button class="secondary" onclick="deleteDifficulte('${d.id}')">Supprimer</button></td>
+          <td>${texte(d.probleme)}</td><td>${texte(d.source)}</td><td>${texte(d.categorie)}</td>
+          <td><span class="badge ${d.statut_suivi === 'resolu' ? 'confirme' : (d.statut_suivi === 'en_cours' ? 'invite' : 'a_inviter')}">${texte(SUIVI[d.statut_suivi] || d.statut_suivi)}</span></td>
+          <td><button class="secondary" onclick="deleteDifficulte('${texte(d.id)}')">Supprimer</button></td>
         </tr>`).join('');
     }
 
@@ -202,7 +235,7 @@
       const tbody = document.getElementById('retours-body');
       if (!res.success || !res.data.length) { tbody.innerHTML = '<tr><td colspan="4" class="hint">Aucun retour pour l\'instant.</td></tr>'; return; }
       tbody.innerHTML = res.data.map(r => `
-        <tr><td>${r.entite_nom}</td><td>${r.note || ''}</td><td>${r.satisfaction}</td><td>${r.commentaire || ''}</td></tr>`).join('');
+        <tr><td>${texte(r.entite_nom)}</td><td>${texte(r.note)}</td><td>${texte(SATISFACTION[r.satisfaction] || r.satisfaction)}</td><td>${texte(r.commentaire)}</td></tr>`).join('');
     }
 
     document.getElementById('form-retour').addEventListener('submit', async e => {

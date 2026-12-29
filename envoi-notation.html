@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rallye Citoyen - Envoyer vers la Notation</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .an-etat { display: flex; flex-wrap: wrap; gap: 8px 40px; }
+    .an-etat b { display: block; font-size: 1.7rem; line-height: 1.2; color: var(--navy); }
+    .an-etape h3 { margin-top: 0; }
+    .an-expl { display: grid; grid-template-columns: 190px 1fr; gap: 8px 18px; margin: 14px 0 18px; line-height: 1.5; }
+    .an-expl dt { font-weight: 600; color: var(--navy); }
+    .an-expl dd { margin: 0; }
+    .an-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .an-act button, .an-act a.btn { min-height: 44px; }
+    .an-act input { min-height: 44px; width: 110px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 1.05rem; }
+    .an-msg { margin: 14px 0 0; padding: 10px 14px; border-left: 4px solid var(--gold); background: var(--bg); line-height: 1.5; }
+    .an-msg:empty { display: none; }
+    .an-msg.ok { border-color: var(--ok); }
+    .an-msg.non { border-color: var(--danger); }
+    .an-src { display: grid; grid-template-columns: 230px 1fr auto; gap: 8px 12px; align-items: center; margin: 8px 0; }
+    .an-src input { min-height: 40px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font: inherit; width: 100%; }
+    progress { width: 100%; height: 10px; margin-top: 14px; accent-color: var(--gold); }
+    .an-act a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+    .an-act [hidden] { display: none; }
+    .an-large { overflow-x: auto; }
+    .an-large td { vertical-align: top; line-height: 1.45; }
+    .an-liste li { margin: 8px 0; line-height: 1.5; }
+    button.danger { background: var(--danger); }
+    summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+    @media (max-width: 700px) { .an-expl, .an-src { grid-template-columns: 1fr; gap: 3px; } .an-expl dd { margin-bottom: 10px; } .an-src { margin-bottom: 16px; }
+      #timp thead { display: none; } #timp tr, #timp td { display: block; } #timp td { border: 0; padding: 2px 0; } #timp tr { border-bottom: 1px solid var(--border); padding: 10px 0; } #timp td:first-child { font-weight: 700; } #timp td:last-child::before { content: 'À faire : '; font-weight: 600; } }
+      .en-liste { max-height: 260px; overflow: auto; margin: 6px 0 0; padding-left: 22px; line-height: 1.5; }
+    .en-res { margin-top: 14px; }
+    .en-res h4 { margin: 12px 0 0; }
+    .en-opt { display: block; margin: 10px 0; }
+    .en-opt input { width: 20px; height: 20px; min-height: 0; display: inline-block; vertical-align: middle; margin: 0 6px 0 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+  <main>
+    <div class="card">
+      <h2 style="margin-top:0">Envoyer vers la Notation</h2>
+      <p>Les équipes, les ateliers et le fil rouge se saisissent une seule fois, dans Organisation. Cette page les prépare, puis les envoie au classeur Notation, que lisent le PC et les formulaires. Chaque bouton montre d'abord ce qu'il va faire : <strong>rien n'est écrit avant votre confirmation</strong>.</p>
+      <div class="an-etat" id="etat"><span class="hint">Chargement...</span></div>
+      <p class="an-msg" id="m0" role="status"></p>
+    </div>
+
+    <div class="card"><h3 style="margin-top:0">1. Les équipes</h3><div id="z1"></div></div>
+    <div class="card"><h3 style="margin-top:0">2. Les ateliers</h3><div id="z2"></div></div>
+    <div class="card"><h3 style="margin-top:0">3. L'envoi</h3>
+      <p>Vous pouvez renvoyer autant de fois que nécessaire : seules les différences changent. L'envoi ne touche jamais aux notes, aux pointages ni aux liens des formulaires. Pour les équipes, il se ferme dès qu'une équipe est pointée : le jour J, on corrige au PC.</p>
+      <div id="z3"></div>
+    </div>
+  </main>
+
+  <script src="assets/app.js"></script>
+  <script>
+    requireAuth();
+    renderTopbar('envoi-notation.html');
+    const $ = id => document.getElementById(id);
+    let E = null;
+    const el = (tag, texte, cl) => { const e = document.createElement(tag); if (texte !== undefined) e.textContent = texte; if (cl) e.className = cl; return e; };
+    const plur = (n, m) => n + ' ' + m + (n > 1 ? 's' : '');
+
+    const PREPARER = [
+      { z: 'z1', cle: 'inscriptions', action: 'envoi.inscriptions', titre: 'Reprendre les inscriptions', fait: "Il lit le classeur du formulaire d'inscription et crée les établissements qui manquent dans Participants, avec le référent, le niveau et le nombre d'équipes prévues.", pas: "Le formulaire et ses réponses. Un établissement déjà présent n'est pas modifié.", quand: "À chaque nouvelle série d'inscriptions.", mot: 'établissement à créer', fini: 'Établissements créés dans Participants.' },
+      { z: 'z1', cle: 'creer', action: 'envoi.creerEquipes', titre: 'Créer les équipes prévues', fait: "Pour chaque établissement, il crée autant d'équipes que prévu, avec un nom provisoire. Vous mettrez les vrais noms dans Participants quand les professeurs les enverront.", pas: "Les équipes déjà créées.", quand: 'Après la clôture des inscriptions.', mot: 'équipe à créer', fini: 'Équipes créées dans Participants.' },
+      { z: 'z1', cle: 'numEq', action: 'envoi.numeroterEquipes', titre: 'Numéroter les équipes', fait: "Il donne un numéro à chaque équipe qui n'en a pas. Les équipes d'un même établissement se suivent, pour rester voisines à la cérémonie. Les Classes de Défense visent les numéros 41 à 80, face au mât.", pas: "Un numéro déjà donné ne change jamais.", quand: "Une fois toutes les équipes créées et les Classes de Défense cochées. Avant l'envoi des numéros aux professeurs.", mot: 'numéro à donner', fini: 'Numéros enregistrés.' },
+      { z: 'z2', cle: 'numAt', action: 'envoi.numeroterAteliers', titre: 'Numéroter les ateliers', fait: "Il donne un numéro à chaque atelier dont le partenaire est confirmé, par ordre alphabétique. Vous pouvez aussi choisir les numéros vous-même, dans la fiche du partenaire.", pas: "Un numéro déjà donné ne change jamais.", quand: 'Quand la liste des partenaires est arrêtée, avant de créer les formulaires de notation.', mot: 'numéro à donner', fini: 'Numéros enregistrés.', option: ['tous', 'Numéroter aussi les ateliers des partenaires pas encore confirmés'] }
+    ];
+    const ENVOIS = [
+      { bloc: 'equipes', titre: 'Envoyer les équipes', fait: "Il écrit les équipes dans la Notation : numéro, nom, établissement, Classe de Défense, effectif et niveau. Il prépare aussi leurs lignes de fil rouge.", retirer: "Retirer de la Notation les équipes qui ne sont plus dans Organisation", mot: 'équipe' },
+      { bloc: 'ateliers', titre: 'Envoyer les ateliers', fait: "Il écrit le numéro et le nom des ateliers. Les ateliers des partenaires qui ont décliné ne partent pas.", retirer: "Retirer de la Notation les ateliers qui ne sont plus dans Organisation", mot: 'atelier' },
+      { bloc: 'filrouge', titre: 'Envoyer le fil rouge', fait: "Il envoie les 30 questions et les bonnes réponses. Le PC affiche alors ces questions. Le corrigé n'est visible qu'avec le code du PC.", mot: 'question' }
+    ];
+
+    function bloc(o, corps) {
+      const d = el('div'); d.style.cssText = 'border-top:1px solid var(--border);padding:16px 0';
+      const dl = el('dl', undefined, 'an-expl');
+      [['Ce que fait le bouton', o.fait], ["Ce qu'il ne touche pas", o.pas], ['Quand', o.quand]].forEach(x => { if (x[1]) dl.append(el('dt', x[0]), el('dd', x[1])); });
+      d.append(el('h4', o.titre), dl); corps(d); return d;
+    }
+    function liste(titre, l) { const f = document.createDocumentFragment(); if (!l || !l.length) return f; const u = el('ul', undefined, 'en-liste'); l.forEach(x => u.append(el('li', x))); f.append(el('h4', titre + ' (' + l.length + ')'), u); return f; }
+    function dire(m, t, c) { m.textContent = t || ''; m.className = 'an-msg' + (c ? ' ' + c : ''); }
+    async function appel(action, p) { try { return await apiPost(action, p); } catch (e) { return { success: false, error: { message: 'Connexion coupée. Rechargez la page avant de recommencer.' } }; } }
+
+    function etapePreparer(o) {
+      return bloc(o, d => {
+        const act = el('div', undefined, 'an-act'), voir = el('button', 'Voir ce qui sera fait', 'secondary'), ok = el('button', o.titre), m = el('p', '', 'an-msg'), res = el('div', undefined, 'en-res');
+        ok.hidden = true; let c = null;
+        if (o.option) { const l = el('label', undefined, 'en-opt'); c = el('input'); c.type = 'checkbox'; l.append(c, ' ' + o.option[1]); c.onchange = () => { ok.hidden = true; res.replaceChildren(); dire(m); }; d.append(l); }
+        const p = essai => { const x = { essai }; if (c && c.checked) x[o.option[0]] = true; return x; };
+        voir.onclick = async () => {
+          voir.disabled = true; dire(m, 'Lecture en cours...'); const r = await appel(o.action, p(true)); voir.disabled = false; res.replaceChildren();
+          if (!r.success) return dire(m, r.error.message, 'non');
+          const n = r.data.lignes.length; ok.hidden = !n;
+          dire(m, n ? 'Rien n\'est encore écrit. Vérifiez la liste, puis confirmez.' + (r.data.total && o.cle !== 'inscriptions' ? ' Total : ' + r.data.total + '.' : r.data.total ? ' ' + plur(r.data.total, 'équipe') + ' en tout.' : '') : 'Rien à faire, tout est déjà à jour.', n ? '' : 'ok');
+          res.append(liste('À vérifier', r.data.verifier), liste('Ce qui sera fait', r.data.lignes), liste('Déjà présents, non modifiés', r.data.connus));
+        };
+        ok.onclick = async () => { ok.disabled = voir.disabled = true; dire(m, 'Enregistrement...'); const r = await appel(o.action, p(false)); ok.disabled = voir.disabled = false; ok.hidden = true; res.replaceChildren(); dire(m, r.success ? o.fini : r.error.message, r.success ? 'ok' : 'non'); await charger(true); };
+        act.append(voir, ok); d.append(act, m, res);
+      });
+    }
+
+    function etapeEnvoi(o) {
+      const b = E.blocs[o.bloc], diff = b.ajouts.length + b.modifs.length;
+      return bloc(o, d => {
+        const m = el('p', '', 'an-msg'), act = el('div', undefined, 'an-act'), go = el('button', o.titre); let c = null;
+        if (b.bloque.length) dire(m, 'Pas encore possible. ' + b.bloque.join(' '), 'non');
+        else if (!E.pret) dire(m, "Prêt côté Organisation, mais la Notation contient encore " + E.notation + ". Faites d'abord « Préparer " + E.annee + " » dans Changer d'année.");
+        else if (!diff && !b.absents.length) dire(m, 'La Notation est à jour : ' + plur(b.pareils, o.mot) + '.', 'ok');
+        else dire(m, plur(b.ajouts.length, 'ajout') + ', ' + plur(b.modifs.length, 'modification') + ', ' + b.pareils + ' sans changement.');
+        go.disabled = !!b.bloque.length || !E.pret || (!diff && !b.absents.length);
+        d.append(m, liste('À savoir', b.attention), liste(E.pret ? 'Ajouts' : 'Partiront', b.ajouts), liste('Modifications', b.modifs));
+        if (o.retirer && b.absents.length) {
+          d.append(liste('Dans la Notation, mais plus dans Organisation', b.absents));
+          const l = el('label', undefined, 'en-opt'); c = el('input'); c.type = 'checkbox'; l.append(c, ' ' + o.retirer); d.append(l);
+        }
+        go.onclick = async () => {
+          if (!confirm(o.titre + ' : ' + b.ajouts.length + ' ajout(s), ' + b.modifs.length + ' modification(s)' + (c && c.checked ? ', ' + b.absents.length + ' retrait(s)' : '') + '. Continuer ?')) return;
+          go.disabled = true; dire(m, 'Envoi en cours...'); const r = await appel('envoi.lancer', { bloc: o.bloc, retirer: !!(c && c.checked) });
+          await charger(); dire($('m0'), r.success ? o.titre + ' : fait. ' + plur(r.data.total, o.mot) + ' dans la Notation.' : r.error.message, r.success ? 'ok' : 'non'); $('m0').scrollIntoView({ block: 'center' });
+        };
+        act.style.marginTop = '12px'; act.append(go); d.append(act);
+      });
+    }
+
+    async function charger(garde) {
+      let r; try { r = await apiGet('envoi.etat'); } catch (e) { r = { success: false, error: { message: 'Le serveur ne répond pas. Rechargez la page.' } }; }
+      if (!r.success) { $('etat').textContent = r.error.message; return; }
+      E = r.data;
+      $('etat').replaceChildren(...[['Édition préparée', E.annee], ['La Notation contient', E.notation], ['Établissements', E.etablissements], ['Équipes', E.equipes + ' sur ' + E.prevues + ' prévues'], ['Équipes numérotées', E.equipesNum], ['Ateliers numérotés', E.ateliersNum + ' sur ' + E.ateliers]].map(x => { const d = el('div', x[0]); d.append(el('b', String(x[1]))); return d; }));
+      if (!garde) { ['z1', 'z2'].forEach(z => $(z).replaceChildren(...PREPARER.filter(o => o.z === z).map(etapePreparer))); }
+      $('z3').replaceChildren(...ENVOIS.map(etapeEnvoi));
+    }
+    charger();
+  </script>
+</body>
+</html>
