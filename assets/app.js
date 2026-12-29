@@ -124,6 +124,7 @@ const NAV_PAGES = [
   { href: 'benevoles.html', label: 'Équipe et bénévoles' },
   { href: 'remerciements.html', label: 'Remerciements' },
   { href: 'bibliotheque.html', label: 'Bibliothèque' },
+  { href: 'envoi-notation.html', label: 'Envoi Notation' },
   { href: 'changer-annee.html', label: "Changer d'année" }
 ];
 
@@ -142,6 +143,9 @@ function renderTopbar(activePage) {
       </div>
     </div>
     <nav class="topbar-nav">${navLinks}</nav>`;
+  // Sur téléphone, amène la page en cours dans la partie visible du menu.
+  const nav = el.querySelector('.topbar-nav'), actif = el.querySelector('.topbar-nav-link.active');
+  if (nav && actif) nav.scrollLeft = actif.offsetLeft - 40;
 }
 
 /**

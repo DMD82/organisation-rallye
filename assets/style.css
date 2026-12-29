@@ -245,3 +245,8 @@ details[open] > summary { margin-bottom: 14px; }
   .card { box-shadow: none; border: 1px solid #999; break-inside: avoid; }
   body { background: #fff; }
 }
+
+/* Téléphone : le menu tient sur une ligne et défile du doigt. */
+@media (max-width: 700px) {
+  .topbar-nav { flex-wrap: nowrap; overflow-x: auto; }
+}
