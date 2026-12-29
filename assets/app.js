@@ -108,6 +108,7 @@ function exportCSV(filename, rows) {
 }
 
 const NAV_PAGES = [
+  { href: 'aide.html', label: 'Aide' },
   { href: 'generale.html', label: 'Générale' },
   { href: 'participants.html', label: 'Participants' },
   { href: 'partenaires.html', label: 'Partenaires et Ateliers' },
@@ -125,6 +126,7 @@ const NAV_PAGES = [
   { href: 'remerciements.html', label: 'Remerciements' },
   { href: 'bibliotheque.html', label: 'Bibliothèque' },
   { href: 'envoi-notation.html', label: 'Envoi Notation' },
+  { href: 'direction.html', label: 'Direction' },
   { href: 'changer-annee.html', label: "Changer d'année" }
 ];
 
