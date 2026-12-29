@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121212">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Vos équipes - Rallye Citoyen</title>
+<link rel="icon" href="assets/LogoRC2027.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme27.css">
+<style>
+main{max-width:900px;margin:0 auto}.lkv>div{display:grid;grid-template-columns:52px minmax(0,1fr) 110px;gap:8px 14px;align-items:end;padding:16px 0;border-bottom:1px solid var(--line)}.lkv>div>b{font:700 26px/48px var(--mono,Barlow Condensed)}.lkv label.sm{display:block}.lkv .plus{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 24px}.lkv .plus label{display:flex;gap:8px;align-items:center;min-height:40px}.plus input,.case input{width:22px;height:22px;accent-color:var(--act)}.ret{opacity:.6}.gr2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}@media(max-width:560px){.lkv>div{grid-template-columns:40px minmax(0,1fr) 84px}}
+</style>
+</head>
+<body>
+<header class="tete"><div class="tete-ac"><img src="assets/LogoRC2027.png" alt=""><span><b>Vos équipes</b><small id="an">Rallye Citoyen</small></span></div></header>
+<div class="appli seul"><div class="corps"><main id="vue"><p class="mut">Chargement...</p></main><footer>DMD 82, Rallye Citoyen</footer></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="assets/app.js"></script>
+<script>
+// Le jeton est après le dièse : il ne part ni dans les journaux du serveur, ni vers un autre site.
+const jeton = location.hash.slice(1), $ = s => document.querySelector(s), E = esc;
+let D = null, envoi = false;
+const jourL = (s, h) => { const m = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(s || ''); if (!m) return ''; return new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (h && m[4] ? ' à ' + m[4] + 'h' + m[5] : ''); };
+const dire = x => { const t = $('#toast'); t.textContent = x; t.hidden = false; clearTimeout(dire.t); dire.t = setTimeout(() => { t.hidden = true; }, 5000); };
+function dessiner(msg, erreurs) {
+  const o = D.ouvert ? '' : ' disabled';
+  $('#an').textContent = 'Rallye Citoyen ' + D.annee;
+  $('#vue').innerHTML = `<div class="tit"><div><h1>${E(D.etablissement)}</h1><p>${E(jourL(D.date))}, ${E(D.lieu)}</p></div></div>
+  ${msg ? `<div class="mb fait" role="status"><strong>${E(msg)}</strong></div>` : ''}${erreurs && erreurs.length ? `<div class="mb imp" role="alert">${erreurs.map(E).join('<br>')}</div>` : ''}
+  <div class="mb ${D.ouvert ? '' : 'bl'}"><strong>${D.ouvert ? (D.rouvert ? 'Votre lien est rouvert pour quelques minutes' : 'Vous pouvez corriger jusqu\'au ' + E(jourL(D.limite, 1))) : 'L\'heure limite est passée'}</strong><p>${D.ouvert ? 'Vérifiez chaque équipe, corrigez si besoin, puis enregistrez. Même sans changement, enregistrez : nous saurons que tout est juste.' : 'Vos équipes restent affichées. Pour un changement, appelez l\'organisation.'}</p></div>
+  <div class="card"><h2>Vos équipes (${D.equipes.length})</h2><div class="lkv">${D.equipes.map(e => `<div data-id="${E(e.id)}"><b>${E(e.n || '?')}</b><label class="sm">Nom de l'équipe<input type="text" data-c="nom" maxlength="60" value="${E(e.nom)}"${o}></label><label class="sm">Élèves<input type="number" data-c="nb" min="1" max="15" value="${E(e.nb || '')}"${o}></label><span class="plus"><label><input type="checkbox" data-c="cd"${e.cd ? ' checked' : ''}${o}>Classe de Défense</label><label><input type="checkbox" data-c="retirer"${o}>Cette équipe ne vient plus</label></span></div>`).join('') || '<p>Vos équipes ne sont pas encore créées. Revenez un peu plus tard.</p>'}</div>
+  <p class="mut sm">Le nom et l'effectif changent tout de suite. La Classe de Défense, une équipe en plus ou en moins sont d'abord validées par l'organisation.</p></div>
+  ${D.ouvert ? `<div class="card"><h2>Une équipe de plus</h2><div class="gr2"><label class="sm">Nom<input type="text" id="aj-nom" maxlength="60"></label><label class="sm">Élèves<input type="number" id="aj-nb" min="1" max="15"></label></div></div>` : ''}
+  <div class="card"><h2>Le jour du Rallye</h2><div class="gr2"><label class="sm">Accompagnateur présent<input type="text" id="acc" maxlength="80" value="${E(D.accompagnateur)}"${o}></label><label class="sm">Son téléphone ce jour-là<input type="text" id="tel" inputmode="tel" maxlength="20" value="${E(D.telephone)}"${o}></label><label class="sm">Heure d'arrivée prévue, si vous la connaissez<input type="time" id="heure" value="${E(D.heure)}"${o}></label></div><p>À l'arrivée, chaque chef d'équipe vient seul au guichet et donne son numéro. Faites-le noter à vos élèves.</p></div>
+  ${D.demandes.length ? `<div class="card"><h2>Vos demandes</h2>${D.demandes.map(d => `<div class="fil"><span>${E(d.texte)} <span class="tag ${d.etat === 'acceptee' ? 'ok' : d.etat === 'refusee' ? 'ro' : 'wa'}">${{ acceptee: 'Acceptée', refusee: 'Refusée', attente: 'En attente' }[d.etat] || ''}</span></span></div>`).join('')}</div>` : ''}
+  ${D.ouvert ? `<p><button class="btn main" id="ok">${D.verifie ? 'Enregistrer' : 'Tout est juste, enregistrer'}</button></p>` : ''}`;
+}
+document.addEventListener('change', ev => { if (ev.target.dataset.c === 'retirer') ev.target.closest('[data-id]').classList.toggle('ret', ev.target.checked); });
+document.addEventListener('click', async ev => {
+  if (ev.target.id !== 'ok' || envoi) return;
+  envoi = true; ev.target.disabled = true; ev.target.textContent = 'Enregistrement...';
+  const v = (l, c) => l.querySelector(`[data-c="${c}"]`), p = { jeton, equipes: [...document.querySelectorAll('[data-id]')].map(l => ({ id: l.dataset.id, nom: v(l, 'nom').value, nb: v(l, 'nb').value, cd: v(l, 'cd').checked, retirer: v(l, 'retirer').checked })), accompagnateur: $('#acc').value, telephone: $('#tel').value, heure: $('#heure').value };
+  if ($('#aj-nom').value.trim()) p.ajouter = { nom: $('#aj-nom').value, nb: $('#aj-nb').value };
+  try { const r = await apiPost('public.etab.enregistrer', p); if (!r.success) throw Error(r.error.message); D = r.data; dessiner('C\'est enregistré. Merci.' + (D.attente ? ' Une partie attend l\'accord de l\'organisation.' : ''), D.refus); scrollTo(0, 0); }
+  catch (e) { dire(/fetch/i.test(e.message) ? 'Pas de connexion. Rien n\'est perdu, réessayez.' : e.message); ev.target.disabled = false; ev.target.textContent = 'Enregistrer'; }
+  envoi = false;
+});
+(async () => {
+  try { if (!jeton) throw Error("Ce lien est incomplet. Ouvrez-le depuis le message de l'organisation."); const r = await apiPost('public.etab.lire', { jeton }); if (!r.success) throw Error(r.error.message); D = r.data; dessiner(); }
+  catch (e) { $('#vue').innerHTML = `<div class="card"><h2>Lien non reconnu</h2><p>${E(/fetch/i.test(e.message) ? 'Pas de connexion. Rechargez la page.' : e.message)}</p></div>`; }
+})();
+</script>
+</body>
+</html>

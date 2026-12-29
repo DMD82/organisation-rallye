@@ -39,7 +39,10 @@
       const result = await apiPost('auth.login', { googleIdToken: response.credential });
       if (result.success) {
         setSession(result.data.token, { email: result.data.email, nom: result.data.nom, role: result.data.role });
-        window.location.href = 'generale.html';
+        // Revenir à la page Direction si c'est elle qui a demandé la connexion
+        const retour = sessionStorage.getItem('rc_retour') === 'direction.html' ? 'direction.html' : 'generale.html';
+        sessionStorage.removeItem('rc_retour');
+        window.location.href = retour;
       } else {
         const el = document.getElementById('error');
         el.style.display = 'block';
