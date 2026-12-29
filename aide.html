@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rallye Citoyen - Aide et mise en route</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .ai-manque { list-style: none; margin: 0; padding: 0; }
+    .ai-manque li { display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); line-height: 1.45; }
+    .ai-manque li:last-child { border: 0; }
+    .ai-et { border-top: 1px solid var(--border); }
+    .ai-et summary { cursor: pointer; display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 14px 0; min-height: 48px; list-style: none; }
+    .ai-et summary::-webkit-details-marker { display: none; } .ai-et summary::before { content: none !important; } .ai-et summary > span { text-align: left; } .ai-et summary small { font-weight: 400; }
+    .ai-et summary > b { font-size: 1.3rem; color: var(--navy); }
+    .ai-et summary strong { display: block; } .ai-et summary small { color: var(--muted); font-size: .9rem; }
+    .ai-corps { padding: 0 0 18px 46px; line-height: 1.55; } .ai-corps ol { padding-left: 20px; margin: 8px 0 14px; } .ai-corps li { margin: 6px 0; }
+    .ai-tag { font-size: .85rem; font-weight: 600; padding: 4px 10px; border-radius: 4px; white-space: nowrap; background: #eceff4; color: var(--navy); }
+    .ai-tag.ok { background: #e3f1e7; color: #17633a; } .ai-tag.non { background: #fbeaea; color: #a5131b; } .ai-tag.voir { background: #f8ecc8; color: #5f4a10; }
+    .ai-bar { height: 10px; background: #eceff4; border-radius: 5px; overflow: hidden; margin: 10px 0 4px; } .ai-bar i { display: block; height: 100%; background: var(--gold); }
+    a.btn { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+    #cherche { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+    @media (max-width: 640px) { .ai-manque li { grid-template-columns: 1fr; } .ai-et summary { grid-template-columns: 26px 1fr; } .ai-et summary .ai-tag { grid-column: 2; justify-self: start; } .ai-corps { padding-left: 0; } }
+  </style>
+</head>
+<body>
+  <header class="topbar" id="topbar"></header>
+  <main>
+    <div class="card">
+      <h2 style="margin-top:0">Aide et mise en route</h2>
+      <p id="intro">Cette page regarde où en est l'édition, dit ce qui manque et explique comment le faire. Elle ne modifie rien.</p>
+      <div id="avance"><p class="hint">Lecture de l'état de l'édition...</p></div>
+    </div>
+    <div class="card" id="manque" hidden></div>
+    <div class="card"><h3 style="margin-top:0">Mettre en œuvre l'édition, étape par étape</h3><p>Dans l'ordre. Ouvrez une étape pour voir quoi faire. Les dates sont calculées à partir du jour du Rallye.</p><div id="etapes"></div></div>
+    <div class="card"><h3 style="margin-top:0">Que faire si...</h3><input type="search" id="cherche" placeholder="Chercher : code, note, équipe, réseau..." aria-label="Chercher dans l'aide"><div id="faq" style="margin-top:12px"></div></div>
+    <div class="card"><h3 style="margin-top:0">Qui sert à quoi</h3>
+      <table><tbody>
+        <tr><td><strong>Organisation</strong></td><td>Toute l'année. Partenaires, équipes, budget, sécurité, communication. Les informations se saisissent ici, une seule fois.</td></tr>
+        <tr><td><strong>Direction</strong></td><td>Le jour J, sur le téléphone des responsables. Ouvrir ou fermer l'envoi des notes, messages, demandes, codes, barèmes, classement.</td></tr>
+        <tr><td><strong>Notation</strong></td><td>Le jour J, sur le téléphone des partenaires. Un code par atelier. Ils notent, corrigent et écrivent à l'organisation.</td></tr>
+        <tr><td><strong>PC</strong></td><td>Le jour J, sur les ordinateurs du PC. Accueil, fil rouge, bonus et malus, résultats. Un code du PC.</td></tr>
+        <tr><td><strong>Classeur Notation</strong></td><td>Derrière les trois sites du jour J. C'est lui qui calcule. On ne le copie jamais à la main.</td></tr>
+      </tbody></table></div>
+  </main>
+  <script src="assets/app.js"></script>
+  <script src="assets/aide.js"></script>
+</body>
+</html>
