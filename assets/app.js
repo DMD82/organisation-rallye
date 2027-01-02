@@ -74,6 +74,16 @@ function esc(v) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+// N'accepte que les adresses https : bloque les liens "javascript:".
+function lienHttps(u) {
+  return /^https:\/\//i.test(String(u || '').trim()) ? esc(u) : '#';
+}
+
+// Texte placé entre apostrophes dans un onclick="...".
+function texteJs(v) {
+  return esc(String(v || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n]+/g, ' '));
+}
+
 function euros(n) {
   return Number(n || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
 }
@@ -185,7 +195,7 @@ async function showDocumentsModal(recordType, recordId, recordLabel) {
     if (!res.success || !res.data.length) { listEl.innerHTML = '<div class="hint">Aucun document lié pour l\'instant.</div>'; return; }
     listEl.innerHTML = res.data.map(d => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
-        <a href="${esc(d.lien_drive)}" target="_blank" rel="noopener">${esc(d.titre)}</a>
+        <a href="${lienHttps(d.lien_drive)}" target="_blank" rel="noopener">${esc(d.titre)}</a>
         <button class="secondary" onclick="deleteDocumentLie_('${d.id}', '${recordType}', '${recordId}')">Supprimer</button>
       </div>`).join('');
   }
@@ -216,7 +226,7 @@ async function deleteDocumentLie_(docId, recordType, recordId) {
         ? '<div class="hint">Aucun document lié pour l\'instant.</div>'
         : res2.data.map(d => `
           <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
-            <a href="${esc(d.lien_drive)}" target="_blank" rel="noopener">${esc(d.titre)}</a>
+            <a href="${lienHttps(d.lien_drive)}" target="_blank" rel="noopener">${esc(d.titre)}</a>
             <button class="secondary" onclick="deleteDocumentLie_('${d.id}', '${recordType}', '${recordId}')">Supprimer</button>
           </div>`).join('');
     }
