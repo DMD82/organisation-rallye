@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
+<meta name="referrer" content="strict-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rallye Citoyen - Dossier de sécurité</title>
   <link rel="stylesheet" href="assets/style.css" />
@@ -126,7 +128,7 @@
         return;
       }
       editionActiveId = editionRes.data.id;
-      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${editionRes.data.annee} - ${editionRes.data.theme || ''}</h2>`;
+      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${esc(editionRes.data.annee)} - ${esc(editionRes.data.theme || '')}</h2>`;
       loadMesures();
       loadContacts();
     }
@@ -138,11 +140,11 @@
       mesuresData = res.data;
       tbody.innerHTML = res.data.map(m => `
         <tr>
-          <td>${LABELS_CATEGORIE[m.categorie] || m.categorie}</td>
-          <td>${m.libelle}</td>
-          <td>${m.responsable || ''}</td>
-          <td><span class="badge ${m.statut === 'valide' ? 'confirme' : (m.statut === 'en_place' ? 'invite' : 'a_inviter')}">${m.statut}</span></td>
-          <td><button class="secondary" onclick="showDocumentsModal('mesure_securite', '${m.id}', '${(m.libelle || '').replace(/'/g, "\\'")}')">Documents</button></td>
+          <td>${esc(LABELS_CATEGORIE[m.categorie] || m.categorie)}</td>
+          <td>${esc(m.libelle)}</td>
+          <td>${esc(m.responsable || '')}</td>
+          <td><span class="badge ${m.statut === 'valide' ? 'confirme' : (m.statut === 'en_place' ? 'invite' : 'a_inviter')}">${esc(m.statut)}</span></td>
+          <td><button class="secondary" onclick="showDocumentsModal('mesure_securite', '${m.id}', '${texteJs(m.libelle || '')}')">Documents</button></td>
         </tr>`).join('');
     }
 
@@ -152,7 +154,7 @@
       if (!res.success || !res.data.length) { tbody.innerHTML = '<tr><td colspan="3" class="hint">Aucun contact pour l\'instant.</td></tr>'; return; }
       contactsData = res.data;
       tbody.innerHTML = res.data.map(c => `
-        <tr><td>${c.role}</td><td>${c.entite_nom || ''}</td><td>${c.telephone_urgence || ''}</td></tr>`).join('');
+        <tr><td>${esc(c.role)}</td><td>${esc(c.entite_nom || '')}</td><td>${esc(c.telephone_urgence || '')}</td></tr>`).join('');
     }
 
     document.getElementById('form-mesure').addEventListener('submit', async e => {

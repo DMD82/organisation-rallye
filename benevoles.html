@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
+<meta name="referrer" content="strict-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rallye Citoyen - Équipe et bénévoles</title>
   <link rel="stylesheet" href="assets/style.css" />
@@ -78,7 +80,7 @@
         return;
       }
       editionActiveId = editionRes.data.id;
-      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${editionRes.data.annee} - ${editionRes.data.theme || ''}</h2>`;
+      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${esc(editionRes.data.annee)} - ${esc(editionRes.data.theme || '')}</h2>`;
       loadBenevoles();
     }
 
@@ -89,11 +91,11 @@
       benevolesData = res.data;
       tbody.innerHTML = res.data.map(b => `
         <tr>
-          <td>${b.nom}</td><td>${b.role || ''}</td>
-          <td>${b.email || ''} ${b.telephone || ''}</td>
-          <td>${b.disponibilite || ''}</td>
-          <td><span class="badge ${b.statut}">${b.statut}</span></td>
-          <td><button class="secondary" onclick="showDocumentsModal('benevole', '${b.id}', '${(b.nom || '').replace(/'/g, "\\'")}')">Documents</button></td>
+          <td>${esc(b.nom)}</td><td>${esc(b.role || '')}</td>
+          <td>${esc(b.email || '')} ${esc(b.telephone || '')}</td>
+          <td>${esc(b.disponibilite || '')}</td>
+          <td><span class="badge ${esc(b.statut)}">${esc(b.statut)}</span></td>
+          <td><button class="secondary" onclick="showDocumentsModal('benevole', '${b.id}', '${texteJs(b.nom || '')}')">Documents</button></td>
         </tr>`).join('');
     }
 

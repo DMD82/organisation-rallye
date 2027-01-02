@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
+<meta name="referrer" content="strict-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rallye Citoyen - Présentations</title>
   <link rel="stylesheet" href="assets/style.css" />
@@ -59,7 +61,7 @@
         return;
       }
       editionActiveId = editionRes.data.id;
-      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${editionRes.data.annee} - ${editionRes.data.theme || ''}</h2>`;
+      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${esc(editionRes.data.annee)} - ${esc(editionRes.data.theme || '')}</h2>`;
       loadPresentations();
     }
 
@@ -86,10 +88,10 @@
       if (!presentations.length) { tbody.innerHTML = '<tr><td colspan="4" class="hint">Aucune présentation pour l\'instant.</td></tr>'; return; }
       tbody.innerHTML = presentations.map(d => `
         <tr>
-          <td>${d.titre}</td>
+          <td>${esc(d.titre)}</td>
           <td><span class="badge ${d.type === 'modele' ? 'promis' : 'sollicite'}">${d.type === 'modele' ? 'Modèle' : 'Archive'}</span></td>
-          <td>${d.date_ajout || ''}</td>
-          <td><a class="btn secondary" href="${d.lien_drive}" target="_blank">Ouvrir</a></td>
+          <td>${esc(d.date_ajout || '')}</td>
+          <td><a class="btn secondary" href="${lienHttps(d.lien_drive)}" target="_blank">Ouvrir</a></td>
         </tr>`).join('');
     }
 

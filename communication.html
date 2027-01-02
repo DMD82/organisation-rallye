@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
+<meta name="referrer" content="strict-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rallye Citoyen - Communication et Presse</title>
   <link rel="stylesheet" href="assets/style.css" />
@@ -219,9 +221,9 @@
         <div class="card" style="margin-bottom:12px">
           <div style="display:flex;justify-content:space-between;align-items:flex-start">
             <div>
-              <span class="badge sollicite">${LABELS_CATEGORIE[m.categorie] || m.categorie}</span>
-              <h4 style="margin:8px 0 4px">${m.titre}</h4>
-              <p class="hint" style="margin:0">${(m.objet || '').substring(0, 80)}</p>
+              <span class="badge sollicite">${esc(LABELS_CATEGORIE[m.categorie] || m.categorie)}</span>
+              <h4 style="margin:8px 0 4px">${esc(m.titre)}</h4>
+              <p class="hint" style="margin:0">${esc((m.objet || '').substring(0, 80))}</p>
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0">
               <button class="secondary" onclick="genererMail('${m.id}')">Générer</button>
@@ -247,13 +249,13 @@
       overlay.innerHTML = `
         <div class="modal-box" style="max-width:640px">
           <div style="display:flex;justify-content:space-between;align-items:center">
-            <h3 style="margin:0">${titre}</h3>
+            <h3 style="margin:0">${esc(titre)}</h3>
             <button class="secondary" onclick="document.getElementById('mail-modal-overlay').remove()">Fermer</button>
           </div>
           <label style="font-size:0.8rem;color:var(--muted);display:block;margin:12px 0 3px">Objet</label>
-          <input id="mail-gen-objet" style="width:100%" value="${objet.replace(/"/g, '&quot;')}">
+          <input id="mail-gen-objet" style="width:100%" value="${esc(objet)}">
           <label style="font-size:0.8rem;color:var(--muted);display:block;margin:12px 0 3px">Corps</label>
-          <textarea id="mail-gen-corps" rows="12" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:0.9rem">${corps}</textarea>
+          <textarea id="mail-gen-corps" rows="12" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;font-family:inherit;font-size:0.9rem">${esc(corps)}</textarea>
           <div style="display:flex;gap:8px;margin-top:14px">
             <button onclick="copierMail()">Copier le texte</button>
             <button class="secondary" onclick="ouvrirMailto()">Ouvrir dans ma messagerie</button>
@@ -340,8 +342,8 @@
       contactsPresseData = res.data;
       tbody.innerHTML = res.data.map(c => `
         <tr>
-          <td>${c.nom}</td><td>${c.media || ''}</td><td>${c.email || ''}</td>
-          <td><span class="badge ${c.statut}">${c.statut}</span></td>
+          <td>${esc(c.nom)}</td><td>${esc(c.media || '')}</td><td>${esc(c.email || '')}</td>
+          <td><span class="badge ${esc(c.statut)}">${esc(c.statut)}</span></td>
           <td><button class="secondary" onclick="deleteContactPresse('${c.id}')">Supprimer</button></td>
         </tr>`).join('');
     }
@@ -371,11 +373,11 @@
         <div class="card" style="margin-bottom:12px">
           <div style="display:flex;justify-content:space-between;align-items:flex-start">
             <div>
-              <h4 style="margin:0 0 4px">${c.titre}</h4>
-              <p class="hint" style="margin:0">${c.date_envoi || 'Date non définie'} - ${c.destinataires || ''}</p>
+              <h4 style="margin:0 0 4px">${esc(c.titre)}</h4>
+              <p class="hint" style="margin:0">${esc(c.date_envoi || 'Date non définie')} - ${esc(c.destinataires || '')}</p>
             </div>
             <div style="display:flex;gap:6px;flex-shrink:0">
-              ${c.doc_url ? `<a class="btn secondary" href="${c.doc_url}" target="_blank">Ouvrir le document</a>` : `<button class="secondary" onclick="genererCommuniqueDoc('${c.id}')">Générer le document</button>`}
+              ${c.doc_url ? `<a class="btn secondary" href="${lienHttps(c.doc_url)}" target="_blank">Ouvrir le document</a>` : `<button class="secondary" onclick="genererCommuniqueDoc('${c.id}')">Générer le document</button>`}
               <button class="secondary" onclick="editCommunique('${c.id}')">Modifier</button>
               <button class="secondary" onclick="deleteCommunique('${c.id}')">Supprimer</button>
             </div>
@@ -436,7 +438,7 @@
       if (!res.success) { listEl.innerHTML = '<div class="hint">' + res.error.message + '</div>'; return; }
       if (!res.data.length) { listEl.innerHTML = '<div class="hint">Aucun lien pour l\'instant.</div>'; return; }
       listEl.innerHTML = '<table><thead><tr><th>Source</th><th>Lien</th></tr></thead><tbody>' +
-        res.data.map(l => `<tr><td>${l.source}</td><td><a href="${l.url}" target="_blank">${l.url}</a></td></tr>`).join('') +
+        res.data.map(l => `<tr><td>${esc(l.source)}</td><td><a href="${lienHttps(l.url)}" target="_blank">${esc(l.url)}</a></td></tr>`).join('') +
         '</tbody></table>';
     }
 

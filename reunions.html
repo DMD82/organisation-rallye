@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
+<meta name="referrer" content="strict-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rallye Citoyen - Réunions</title>
   <link rel="stylesheet" href="assets/style.css" />
@@ -68,7 +70,7 @@
       if (!res.success) return;
       editionsData = res.data;
       document.getElementById('select-edition').innerHTML = '<option value="">- non rattachée -</option>' +
-        editionsData.map(e => `<option value="${e.id}">${e.annee}</option>`).join('');
+        editionsData.map(e => `<option value="${e.id}">${esc(e.annee)}</option>`).join('');
     }
 
     async function loadReunions() {
@@ -78,11 +80,11 @@
       reunionsData = res.data;
       tbody.innerHTML = res.data.map(r => `
         <tr>
-          <td>${r.date || ''}</td>
-          <td>${r.titre}</td>
-          <td>${r.lieu || ''}</td>
+          <td>${esc(r.date || '')}</td>
+          <td>${esc(r.titre)}</td>
+          <td>${esc(r.lieu || '')}</td>
           <td style="display:flex;gap:6px">
-            <button class="secondary" onclick="showActionsModal('${r.id}', '${(r.titre || '').replace(/'/g, "\\'")}')">Actions</button>
+            <button class="secondary" onclick="showActionsModal('${r.id}', '${texteJs(r.titre || '')}')">Actions</button>
             <button class="secondary" onclick="editReunion('${r.id}')">Modifier</button>
             <button class="secondary" onclick="deleteReunion('${r.id}')">Supprimer</button>
           </td>

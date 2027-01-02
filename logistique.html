@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
+<meta name="referrer" content="strict-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rallye Citoyen - Logistique</title>
   <link rel="stylesheet" href="assets/style.css" />
@@ -113,7 +115,7 @@
         return;
       }
       editionActiveId = editionRes.data.id;
-      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${editionRes.data.annee} - ${editionRes.data.theme || ''}</h2>`;
+      banner.innerHTML = `<div class="hint">Édition active</div><h2 style="margin:4px 0">${esc(editionRes.data.annee)} - ${esc(editionRes.data.theme || '')}</h2>`;
       loadBesoinsPartenaires();
       loadItems();
     }
@@ -123,7 +125,7 @@
       const tbody = document.getElementById('besoins-partenaires-body');
       if (!res.success || !res.data.length) { tbody.innerHTML = '<tr><td colspan="3" class="hint">Aucun besoin particulier signalé pour l\'instant.</td></tr>'; return; }
       tbody.innerHTML = res.data.map(b => `
-        <tr><td>${b.numero_atelier || ''}</td><td>${b.entite_nom}</td><td>${b.besoins_logistiques}</td></tr>`).join('');
+        <tr><td>${esc(b.numero_atelier || '')}</td><td>${esc(b.entite_nom)}</td><td>${esc(b.besoins_logistiques)}</td></tr>`).join('');
     }
 
     async function loadItems() {
@@ -133,12 +135,12 @@
       itemsData = res.data;
       tbody.innerHTML = res.data.map(i => `
         <tr>
-          <td>${LABELS_CATEGORIE[i.categorie] || i.categorie}</td>
-          <td>${i.libelle}</td>
-          <td>${i.quantite || ''}</td>
-          <td>${i.responsable || ''}</td>
-          <td><span class="badge ${i.statut === 'pret' ? 'confirme' : (i.statut === 'en_cours' ? 'invite' : 'a_inviter')}">${i.statut}</span></td>
-          <td class="no-print"><button class="secondary" onclick="showDocumentsModal('logistique_item', '${i.id}', '${(i.libelle || '').replace(/'/g, "\\'")}')">Documents</button></td>
+          <td>${esc(LABELS_CATEGORIE[i.categorie] || i.categorie)}</td>
+          <td>${esc(i.libelle)}</td>
+          <td>${esc(i.quantite || '')}</td>
+          <td>${esc(i.responsable || '')}</td>
+          <td><span class="badge ${i.statut === 'pret' ? 'confirme' : (i.statut === 'en_cours' ? 'invite' : 'a_inviter')}">${esc(i.statut)}</span></td>
+          <td class="no-print"><button class="secondary" onclick="showDocumentsModal('logistique_item', '${i.id}', '${texteJs(i.libelle || '')}')">Documents</button></td>
         </tr>`).join('');
     }
 
